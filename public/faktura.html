@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>Daňový doklad</title>
+  <style>body{font-family:Arial,sans-serif;max-width:800px;margin:30px auto;color:#1f2937}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}</style>
+</head>
+<body>
+  <h1>Daňový doklad</h1>
+  <div id="invoice">Načítání…</div>
+  <script>
+    async function load(){
+      const id=new URLSearchParams(location.search).get('id');
+      const state=await (await fetch('/api/state')).json();
+      const invoice=state.invoices.find(i=>i.cislo_dokladu===`FA-${id}`);
+      if(!invoice){document.getElementById('invoice').textContent='Doklad nebyl nalezen.';return;}
+      const order=state.orders.find(o=>o.id_objednavky===invoice.id_objednavky);
+      document.getElementById('invoice').innerHTML=`<table><tr><th>Číslo dokladu</th><td>${invoice.cislo_dokladu}</td></tr><tr><th>Objednávka</th><td>${order?.cislo_objednavky||invoice.id_objednavky}</td></tr><tr><th>Datum vystavení</th><td>${invoice.datum_vystaveni}</td></tr><tr><th>Základ daně</th><td>${invoice.zaklad_dane} Kč</td></tr><tr><th>DPH</th><td>${invoice.dph} Kč</td></tr><tr><th>Celkem s DPH</th><td><strong>${invoice.castka_celkem} Kč</strong></td></tr></table>`;
+    }
+    load();
+  </script>
+</body>
+</html>

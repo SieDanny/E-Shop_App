@@ -1,0 +1,181 @@
+Vytvoř webovou aplikaci s využitím Node.js dle následujících požadavků.
+Zpracování objednávek a expedice e-shopu (autor zadání: Daniel Zahradník)
+
+==================================================
+0. PRAVIDLA PRÁCE
+==================================================
+- Node.js + Express, frontend v čistém HTML, CSS a JavaScriptu (bez frameworků).
+- Data drž v paměti serveru, žádná databáze. Přidej tlačítko "Obnovit ukázková data".
+- Spuštění: npm install, npm start, aplikace běží na http://localhost:3000.
+- Celé UI v češtině. Používej jen vymyšlená data.
+- Cílem je věrně ověřit proces, ne design. Nepřidávej funkce nad rámec zadání.
+- Neposílej skutečné e-maily ani nevolej skutečná API, vše simuluj a zapisuj do logu.
+- Pracuj po krocích z kapitoly 9. Po každém kroku se zastav, napiš, co jsi udělal a jak to ověřit.
+- Pokud je v zadání nejasnost nebo rozpor, upozorni na něj a nedomýšlej si.
+
+==================================================
+1. ROLE
+==================================================
+- Logistický pracovník: odbavuje výdejky, balí zásilky, potvrzuje předání dopravci.
+- Systém e-shopu: servisní úlohy, notifikace, časovače (běží automaticky).
+- Zákazník: odesílá objednávku a přijímá zprávy.
+- Banka: posílá zprávu o přijetí nebo zamítnutí platby.
+- Dopravce: přebírá zásilku a přijímá avízo o předání.
+
+V UI udělej přepínač rolí: Zákazník / Banka (simulace) / Logistický pracovník / Log systému.
+Přihlášení pracovníka stačí výběrem jména, bez hesla.
+
+==================================================
+2. FUNKČNÍ POŽADAVKY (priorita MoSCoW, vazba na TO-BE)
+==================================================
+REQ-F-01 Must   Přijetí objednávky (Start Event "Odeslaná objednávka zákazníkem")
+REQ-F-02 Should Kontrola a rezervace zboží (Service Task "Zkontrolovat a rezervovat zásoby")
+REQ-F-03 Could  Informování zákazníka o nedostupnosti (Send Task "Informovat o dostupnosti")
+REQ-F-04 Must   Potvrzení objednávky a výzva k platbě (Service Task)
+REQ-F-05 Must   Čekání na informaci o platbě (Event-Based Gateway)
+REQ-F-06 Must   Potvrzení přijaté platby (Message Intermediate Catch Event)
+REQ-F-07 Must   Zpracování zamítnuté platby (Message Intermediate Catch Event)
+REQ-F-08 Must   Zrušení objednávky po zamítnutí platby (Service Task "Zrušit objednávku")
+REQ-F-09 Should Informování zákazníka o zrušení (Send Task "Informovat o zrušení")
+REQ-F-10 Could  Při zdržení platby systém čeká a upozorní (časovač)
+REQ-F-11 Must   Po přijaté platbě vystavení daňového dokladu (Service Task)
+REQ-F-12 Should Vygenerování výdejky a vychystání zboží (User Task "Vychystat zboží")
+REQ-F-13 Must   Zabalení zásilky (User Task "Zabalit zásilku")
+REQ-F-14 Must   Předání zásilky dopravci (User Task "Předat zásilku")
+
+Implementuj všechny požadavky bez ohledu na prioritu.
+
+Nefunkční požadavky:
+REQ-NF-01 Should Odezva UI nejvýše 2 sekundy.
+REQ-NF-02 Should Od přijetí do odbavení nejvýše 6 hodin (zobraz uplynulý čas a překročení zvýrazni).
+REQ-NF-03 Could  Odolnost systému a logování chyb.
+REQ-NF-04 Could  Každá činnost má časové razítko.
+
+==================================================
+3. PRŮBĚH PROCESU
+==================================================
+1. Zákazník odešle objednávku. Stav "Nová".
+2. Systém zkontroluje zásoby. U každé položky musí platit:
+   objednané množství <= mnozstvi_fyzicky - mnozstvi_rezervovano.
+   - Neplatí u některé položky: nic nerezervuj, stav "Zrušeno – nedostupnost",
+     pošli e-mail "Nedostupné zboží – objednávka zrušena". Konec.
+   - Platí u všech: najednou (v jedné transakci) navyš mnozstvi_rezervovano.
+3. Systém potvrdí objednávku a vyzve k platbě (e-mail s rekapitulací a platebními údaji).
+   Stav "Čeká na platbu", platba "Čekající".
+4. Čekání na první událost (Event-Based Gateway):
+   a) Platba přijata: pokračuje bod 5.
+   b) Platba zamítnuta: zrušit objednávku.
+   c) Uplyne 12 h od výzvy: e-mail "Upomínka platby", stav "Upomínka odeslána",
+      čeká se dál. Pokud do dalších 12 h nepřijde platba: zrušit objednávku.
+   Po upomínce lze stále přijmout i zamítnout platbu.
+   Zrušení: stav "Zrušeno – nezaplaceno", platba "Zamítnuta" (zamítnutí) nebo
+   "Expirovaná" (vypršení času), uvolni rezervace a pošli
+   "Potvrzení o zrušení objednávky". Konec.
+5. Platba přijata (stav "Zaplaceno"). Paralelně:
+   - vystav daňový doklad (unikátní číselná řada, DPH),
+   - vygeneruj výdejku, stav objednávky "K vychystání".
+6. Vychystání (UC-01), potom zabalení (UC-02).
+7. Předání dopravci (UC-03) je možné jen když je zásilka zabalená A doklad vystaven.
+
+==================================================
+4. PŘÍPADY UŽITÍ
+==================================================
+UC-01 Vychystání zboží (Logistický pracovník)
+Vstup: pracovník je přihlášen, objednávka je zaplacená a má výdejku.
+Hlavní scénář: přehled objednávek k vychystání -> výběr výdejky -> detail (číslo
+objednávky, číslo výdejky, produkty, SKU, množství, skladová pozice) -> pracovník
+označí položky a potvrdí.
+Výsledek: výdejka "Vychystáno", uloží se čas a pracovník, objednávka "K zabalení".
+Alternativy:
+- Chybí na pozici / Poškozeno: pracovník vybere důvod a napíše poznámku. Výdejka
+  i objednávka přejdou do stavu "Výjimka", běžný tok se zastaví a odejde
+  upozornění zákaznické podpoře.
+- Chyba při ukládání: zobraz chybu, objednávka zůstane "K vychystání".
+Akceptace: při nahlášené chybě nelze výdejku označit jako vychystanou.
+
+UC-02 Zabalení zásilky
+Vstup: dokončené UC-01.
+Hlavní scénář: přehled k zabalení -> souhrn (položky, dopravce, poznámky k balení)
+-> kontrola -> zadání počtu balíků -> potvrzení.
+Výsledek: zásilka "Zabaleno", uloží se čas. Pokud je doklad vystaven, objednávka
+"Připraveno k předání". Pokud ještě není, objednávka čeká na doklad a po jeho
+vystavení se zpřístupní k předání.
+Akceptace: bez dokončeného UC-01 nelze zabalení potvrdit (kontroluj i na serveru).
+
+UC-03 Předání dopravci
+Vstup: zásilka zabalena a daňový doklad vystaven.
+Hlavní scénář: přehled k předání -> výběr jedné nebo více zásilek stejného dopravce
+-> kontrola údajů (zásilka, příjemce, číslo dokladu) -> potvrzení předání.
+Výsledek: avízo dopravci, uloží se čas a pracovník, objednávka "Odesláno",
+zásilka "Předáno dopravci". Konec procesu.
+Alternativy:
+- Dopravce nepřevzal: akce "Nepředáno – vrátit k přebalení", objednávka zpět
+  "K zabalení", zásilka "Čeká na zabalení".
+- Rozhraní dopravce nedostupné: ulož potvrzení o předání, avízo zařaď do fronty
+  k opakovanému odeslání a informuj pracovníka.
+Akceptace: bez zabalení a dokladu nelze předání potvrdit (kontroluj i na serveru).
+
+==================================================
+5. DATOVÉ ENTITY
+==================================================
+Order: id_objednavky, cislo_objednavky (unikátní), id_zakaznika, datum_vytvoreni,
+  stav, celkova_castka (s DPH), mena (CZK), dopravce_kod
+  Stavy: Nová, Čeká na platbu, Upomínka odeslána, Zaplaceno, K vychystání,
+  K zabalení, Připraveno k předání, Odesláno, Zrušeno – nedostupnost,
+  Zrušeno – nezaplaceno, Výjimka
+OrderItem: id_polozky, id_objednavky, id_produktu, mnozstvi, jednotkova_cena
+Product: id_produktu, sku (unikátní), nazev, skladova_pozice, mnozstvi_fyzicky,
+  mnozstvi_rezervovano (disponibilní zásoba = fyzicky - rezervováno)
+Customer: id_zakaznika, jmeno_prijmeni, email, telefon, dorucovaci_adresa
+Payment: id_platby, id_objednavky, variabilni_symbol, castka,
+  stav_platby (Čekající, Přijata, Zamítnuta, Expirovaná),
+  datum_vyzvy, datum_upominky, datum_uhrady
+PickingList: id_vydejky, cislo_vydejky (unikátní), id_objednavky,
+  stav_vydejky (Vytvořena, Vychystáno, Výjimka), datum_vytvoreni,
+  datum_vychystani, vychystal_pracovnik_id, poznamka_vyjimka
+Invoice: id_dokladu, cislo_dokladu (unikátní), id_objednavky, datum_vystaveni,
+  zaklad_dane, dph, castka_celkem, soubor_pdf_url (stačí odkaz na HTML náhled)
+Shipment: id_zasilky, id_objednavky, dopravce, trasovaci_cislo, pocet_baliku,
+  stav_zasilky (Čeká na zabalení, Zabaleno, Předáno dopravci),
+  datum_zabaleni, datum_predani, predal_pracovnik_id
+
+==================================================
+6. ROZHRANÍ (vše simulované)
+==================================================
+- E-shop frontend -> systém: nová objednávka
+- Systém -> zákazník: e-maily ze šablon (zobrazit v logu)
+- Banka -> systém: webhook s výsledkem platby (tlačítka "Přijata" / "Zamítnuta")
+- Systém -> dopravce: avízo o předání
+
+==================================================
+7. SIMULACE PRO PREZENTACI
+==================================================
+- Tlačítko "Posunout čas o 12 h" (místo skutečného čekání na časovače).
+- Přepínače: "Chyba ukládání", "Dopravce API nedostupné", "Zpozdit daňový doklad"
+  (se zapnutým zpožděním přidej tlačítko "Vystavit doklad nyní").
+- U každé objednávky zobraz stav a historii změn stavů s časovými razítky.
+
+==================================================
+8. TESTOVACÍ SCÉNÁŘE
+==================================================
+T1 Happy path: dostupné zboží -> platba přijata -> vychystat -> zabalit -> předat.
+   Očekávání: "Odesláno", existuje doklad i avízo.
+T2 Nedostupné zboží: objednat víc, než je disponibilní.
+   Očekávání: "Zrušeno – nedostupnost", rezervace beze změny, e-mail zákazníkovi.
+T3 Zamítnutá platba: "Zrušeno – nezaplaceno", rezervace uvolněny.
+T4 Bez platby: +12 h upomínka, dalších +12 h zrušení, platba "Expirovaná".
+T5 Chybějící kus při vychystání: "Výjimka", nelze zabalit.
+T6 Zpožděný doklad: zabalit lze, předat ne, dokud doklad nevznikne.
+T7 Nedostupné API dopravce: předání uloženo, avízo ve frontě.
+T8 Dopravce nepřevzal: návrat do "K zabalení".
+
+==================================================
+9. POSTUP VÝVOJE
+==================================================
+Krok 1: kostra projektu, ukázková data (produkty, zákazníci), stavy objednávky.
+Krok 2: objednávka, kontrola a rezervace zásob.
+Krok 3: platba, časovače, zrušení.
+Krok 4: doklad, výdejka, UC-01, UC-02, UC-03 včetně alternativ.
+Krok 5: log, simulační přepínače, ověření scénářů T1 až T8.
+Krok 6: README.md (spuštění a přehled pokrytých kroků procesu) a .gitignore
+        s node_modules.

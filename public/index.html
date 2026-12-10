@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zpracování objednávek a expedice</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Expedice e-shopu</h1>
+    <nav id="roleTabs" class="tabs">
+      <button class="role active" data-role="zakaznik">Zákazník</button>
+      <button class="role" data-role="banka">Banka (simulace)</button>
+      <button class="role" data-role="logistika">Logistický pracovník</button>
+      <button class="role" data-role="log">Log systému</button>
+      <button class="role" data-role="zasilky">Zásilky</button>
+      <button class="role" data-role="navod">Návod</button>
+    </nav>
+  </header>
+  <main>
+    <aside>
+      <h2>Simulace</h2>
+      <button id="advanceTime" class="secondary">Posunout čas o 12 h</button>
+      <button id="resetData" class="danger">Obnovit ukázková data</button>
+      <label><input type="checkbox" id="storageError"> Chyba ukládání</label>
+      <label><input type="checkbox" id="carrierUnavailable"> Dopravce API nedostupné</label>
+      <label><input type="checkbox" id="delayedInvoice"> Zpozdit daňový doklad</label>
+      <button id="issueInvoiceNow" class="secondary hidden">Vystavit doklad nyní</button>
+    </aside>
+    <section id="content"></section>
+  </main>
+  <dialog id="notificationDialog">
+    <form method="dialog">
+      <h2 id="notificationTitle">Upozornění</h2>
+      <p id="notificationMessage"></p>
+      <button value="close" class="active">Zavřít</button>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

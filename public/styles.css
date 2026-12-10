@@ -1,0 +1,33 @@
+:root { --ink:#1f2937; --line:#d1d5db; --blue:#2563eb; --red:#b91c1c; --amber:#b45309; --green:#15803d; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Segoe UI, Arial, sans-serif; color:var(--ink); background:#f8fafc; }
+header { background:white; border-bottom:1px solid var(--line); padding:12px 20px; }
+h1 { margin:0 0 10px; font-size:22px; }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; }
+button { border:1px solid #94a3b8; background:white; padding:8px 10px; border-radius:4px; cursor:pointer; }
+button:hover { background:#eff6ff; }
+button.active { background:var(--blue); color:white; border-color:var(--blue); }
+button.danger { color:var(--red); }
+button.secondary { background:#e2e8f0; }
+main { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 100px); }
+aside { padding:16px; background:white; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:10px; }
+aside h2 { margin:0 0 4px; font-size:16px; }
+label { display:flex; gap:6px; align-items:center; }
+#content { padding:16px; }
+.card { background:white; border:1px solid var(--line); border-radius:6px; padding:12px; margin-bottom:12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
+table { width:100%; border-collapse:collapse; }
+th,td { border:1px solid var(--line); padding:7px; text-align:left; }
+.status { font-weight:bold; }
+.overdue { color:white; background:var(--red); padding:3px 6px; border-radius:4px; }
+.history { margin:0; padding-left:18px; }
+.hidden { display:none; }
+.notice { border-left:4px solid var(--amber); background:#fffbeb; padding:10px; }
+.success { border-left:4px solid var(--green); }
+dialog { border:1px solid var(--line); border-radius:8px; max-width:520px; box-shadow:0 12px 30px rgba(15,23,42,.25); }
+dialog::backdrop { background:rgba(15,23,42,.45); }
+dialog form { margin:0; }
+dialog h2 { margin-top:0; }
+.invoice-button { margin-left:6px; }
+
+@media (max-width:700px) { main { grid-template-columns:1fr; } aside { border-right:0; border-bottom:1px solid var(--line); } }
