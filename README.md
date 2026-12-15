@@ -7,6 +7,10 @@ Lokální aplikace v Node.js a Express pro ověření procesu e-shopu. Frontend 
 ```powershell
 npm install
 npm start
+
+V případě problém us právy
+npm.cmd install
+npm.cmd start
 ```
 
 Aplikace běží na `http://localhost:3000`.
